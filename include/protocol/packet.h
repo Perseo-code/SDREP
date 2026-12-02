@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
-
-typedef enum SDERPPacketType : uint16_t {
+#include "types.h"
+typedef enum SDREPPacketType : uint16_t {
     HELLO,
     AUTH_REQUEST,
     AUTH_RESPONSE,
@@ -32,36 +32,56 @@ typedef enum SDERPPacketType : uint16_t {
 
     ERROR,
     UNSUPPORTED
-} SDERPPacketType;
+} SDREPPacketType;
 
-#define HEADER_SIZE 24
+#define HEADER_SIZE 14
 
-typedef struct SDERPPacketHeader {
+typedef struct SDREPPacketHeader {
     uint32_t magic;
     uint16_t version;
-    SDERPPacketType type;
+    SDREPPacketType type;
     uint16_t flags;
-    uint16_t reserved;
     uint32_t payload_length;
-    uint64_t request_id;
-} SDERPPacketHeader;
+} SDREPPacketHeader;
 
 #define MAX_CONTROL_MESSAGE 64 // KiB
 #define MAX_DATA_CHUNK 64 // KiB
 #define MAX_MESSAGE 1 // MiB
 
 
-typedef struct SDERPFileDataChunk {
+typedef struct SDREPFileDataChunk {
     uint64_t transfer_id;
     uint8_t* content;
     uint32_t content_size;
     uint64_t offset;
-} SDERPFileDataChunk;
+} SDREPFileDataChunk;
 
-typedef struct SDERPFilePacket {
+typedef struct SDREPFilePacket {
     uint64_t transfer_id;
     uint64_t file_size;
     uint8_t hash[32];
     uint16_t file_name_size;
     char* filename;
-} SDERPFilePacket;
+} SDREPFilePacket;
+
+typedef enum SDREPRequestType : uint8_t {
+    SYSTEM_INFO,
+    GET_SERVER_IP,
+    GET_CLIENT_IP,
+    SPEED,
+    SEE_PERMISSIONS,
+
+} SDREPRequestType;
+
+typedef struct SDREPRequest {
+    uint64_t request_id;
+    SDREPRequestType request_cmd;
+    char* arguments;
+} SDREPRequest;
+
+typedef struct SDREPResponse {
+    uint64_t response_id;
+    SDREPRequestType request_cmd;
+    uint64_t response_size;
+    SDREPValue payload_value;
+} SDREPResponse;
