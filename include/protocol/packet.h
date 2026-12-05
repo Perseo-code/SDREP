@@ -18,6 +18,10 @@ typedef enum SDREPPacketType : uint8_t {
     FILE_DOWNLOAD_END,
     FILE_DOWNLOAD_ABORT,
 
+    TERMINAL_OUT,
+    TERMINAL,
+    TERMINAL_IN,
+
     REQUEST,
     RESPONSE,
     REQUEST_CANCEL,
@@ -35,42 +39,47 @@ typedef enum SDREPPacketType : uint8_t {
 
 #define HEADER_SIZE 14
 
-typedef struct SDREPPacketHeader {
+struct SDREPPacketHeader {
     uint32_t magic;
     uint16_t version;
     SDREPPacketType type;
     uint16_t flags;
     uint32_t payload_length;
-} SDREPPacketHeader;
+};
 
 #define MAX_CONTROL_MESSAGE 64 // KiB
 #define MAX_DATA_CHUNK 64 // KiB
-#define MAX_MESSAGE 1 // MiB
+#define MAX_PAYLOAD 1 // MiB
+#define MAX_BYTES_PAYLOAD MAX_PAYLOAD * 1024 * 1024
 
-
-typedef struct SDREPFileDataChunk {
+struct SDREPFileDataChunk {
     uint64_t transfer_id;
     uint64_t offset;
     uint32_t content_size;
     uint8_t* content;
-} SDREPFileDataChunk;
+};
 
 #define SDREP_HASH_SIZE 32
 
-typedef struct SDREPFilePacket {
+struct SDREPFilePacket {
     uint64_t transfer_id;
     uint64_t file_size;
     uint8_t hash[SDREP_HASH_SIZE];
     uint16_t file_name_size;
     char* filename;
-} SDREPFilePacket;
+};
 
-typedef struct SDREPTerminalPacket {
+struct SDREPTerminalPacket {
     uint64_t terminal_id;
     uint16_t cmd_size;
     char* cmd;
-} SDREPTerminalPacket;
+};
 
+
+struct SDREPGenericDataPacket {
+    uint32_t size;
+    uint8_t* data;
+};
 typedef enum SDREPRequestQuery : uint8_t {
     GET_SYSTEM_INFO,
     GET_NETWORK_INFO,
@@ -93,28 +102,43 @@ typedef enum SDREPRequestType : uint8_t {
     EVENT
 } SDREPRequestType;
 
-typedef struct SDREPRequest {
+struct SDREPRequest {
     uint64_t request_id;
     SDREPRequestType request_cmd;
     char* arguments;
-} SDREPRequest;
+};
 
-typedef struct SDREPResponse {
+struct SDREPResponse {
     uint64_t response_id;
     SDREPRequestType request_cmd;
     uint64_t response_size;
-} SDREPResponse;
+};
+
+
+struct SDREPFullPacket {
+    struct SDREPPacketHeader packet_header;
+    union {
+        struct SDREPFilePacket* file_packet;
+        struct SDREPFileDataChunk* chunk_packet;
+        struct SDREPTerminalPacket* term_packet;
+        struct SDREPGenericDataPacket* gen_packet;
+    } payload;
+};
 
 // First of all, the header
-uint8_t* encodeMetadataHeader(SDREPPacketHeader);
-SDREPPacketHeader decodeMetadataHeader(uint8_t*);
+uint8_t* encodeMetadataHeader(struct SDREPPacketHeader);
+struct SDREPPacketHeader decodeMetadataHeader(uint8_t*);
+
+// Generic data
+uint8_t* encodeGenericPacket(struct SDREPGenericDataPacket);
+struct SDREPGenericDataPacket decodeGenericPacket(uint8_t*);
 
 // Then the terminal
-uint8_t* encodeTerminalPacket(SDREPTerminalPacket);
-SDREPTerminalPacket decodeTerminalPacket(uint8_t*);
+uint8_t* encodeTerminalPacket(struct SDREPTerminalPacket);
+struct SDREPTerminalPacket decodeTerminalPacket(uint8_t*);
 
 // Then files
-uint8_t* encodeFilePacket(SDREPFilePacket);
-SDREPFilePacket decodeFilePacket(uint8_t*);
-uint8_t* encodeFileChunkPacket(SDREPFileDataChunk);
-SDREPFileDataChunk decodeFileChunkPacket(uint8_t*);
+uint8_t* encodeFilePacket(struct SDREPFilePacket);
+struct SDREPFilePacket decodeFilePacket(uint8_t*);
+uint8_t* encodeFileChunkPacket(struct SDREPFileDataChunk);
+struct SDREPFileDataChunk decodeFileChunkPacket(uint8_t*);

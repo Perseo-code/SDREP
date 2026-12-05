@@ -24,8 +24,8 @@ Encoding and Decoding:
 - Where the program turns the structured data into numbers and characters and otherwise.
 */
 
-uint8_t* encodeMetadataHeader(SDREPPacketHeader packet_header) {
-    uint8_t* raw = malloc(sizeof(SDREPPacketHeader));
+uint8_t* encodeMetadataHeader(struct SDREPPacketHeader packet_header) {
+    uint8_t* raw = malloc(sizeof(struct SDREPPacketHeader));
     if (!raw) return NULL;
     size_t i = 0;
     PUSH_BE(raw, packet_header.magic, i);
@@ -36,8 +36,8 @@ uint8_t* encodeMetadataHeader(SDREPPacketHeader packet_header) {
     return raw;
 }
 
-SDREPPacketHeader decodeMetadataHeader(uint8_t* raw) {
-    SDREPPacketHeader header = {0};
+struct SDREPPacketHeader decodeMetadataHeader(uint8_t* raw) {
+    struct SDREPPacketHeader header = {0};
     if (!raw) return header;
 
     size_t i = 0;
@@ -50,9 +50,39 @@ SDREPPacketHeader decodeMetadataHeader(uint8_t* raw) {
     return header;
 }
 
-uint8_t* encodeTerminalPacket(SDREPTerminalPacket term_packet) {
+uint8_t* encodeGenericPacket(struct SDREPGenericDataPacket gen_packet) {
+    if (!gen_packet.data) return NULL;
+    uint8_t* raw = malloc(sizeof(struct SDREPGenericDataPacket) + gen_packet.size);
+    if (!raw) return NULL;
+
+    size_t i = 0;
+    PUSH_BE(raw, gen_packet.size, i);
+    for (int j = 0; j < gen_packet.size; j++) {
+        raw[i] = gen_packet.data[j];
+        i++;
+    }
+
+    return raw;
+}
+
+struct SDREPGenericDataPacket decodeGenericPacket(uint8_t* raw) {
+    if (!raw) return (struct SDREPGenericDataPacket){};
+    struct SDREPGenericDataPacket packet;
+
+    size_t i = 0;
+    PULL_BE(raw, packet.size, i);
+    packet.data = malloc(packet.size);
+    for (int j = 0; j < packet.size; j++) {
+        packet.data[j] = raw[i];
+        i++;
+    }
+
+    return packet;
+}
+
+uint8_t* encodeTerminalPacket(struct SDREPTerminalPacket term_packet) {
     if (term_packet.cmd == NULL) return NULL;
-    uint8_t* raw = malloc(sizeof(SDREPTerminalPacket));
+    uint8_t* raw = malloc(sizeof(struct SDREPTerminalPacket) + term_packet.cmd_size);
     if (!raw) return NULL;
 
     size_t i = 0;
@@ -66,9 +96,9 @@ uint8_t* encodeTerminalPacket(SDREPTerminalPacket term_packet) {
     return raw;
 }
 
-SDREPTerminalPacket decodeTerminalPacket(uint8_t* raw) {
-    if (!raw) return (SDREPTerminalPacket){};
-    SDREPTerminalPacket term_packet;
+struct SDREPTerminalPacket decodeTerminalPacket(uint8_t* raw) {
+    if (!raw) return (struct SDREPTerminalPacket){};
+    struct SDREPTerminalPacket term_packet;
 
     size_t i = 0;
     PULL_BE(raw, term_packet.terminal_id, i);
@@ -83,9 +113,9 @@ SDREPTerminalPacket decodeTerminalPacket(uint8_t* raw) {
 }
 
 
-uint8_t* encodeFilePacket(SDREPFilePacket packet) {
+uint8_t* encodeFilePacket(struct SDREPFilePacket packet) {
     if (packet.filename == NULL) return NULL;
-    uint8_t* raw = malloc(sizeof(SDREPFilePacket));
+    uint8_t* raw = malloc(sizeof(struct SDREPFilePacket) + packet.file_name_size);
     if (!raw) return NULL;
     size_t i = 0;
     PUSH_BE(raw, packet.transfer_id, i);
@@ -100,8 +130,8 @@ uint8_t* encodeFilePacket(SDREPFilePacket packet) {
     return raw;
 }
 
-SDREPFilePacket decodeFilePacket(uint8_t* raw) {
-    SDREPFilePacket filepacket = {0};
+struct SDREPFilePacket decodeFilePacket(uint8_t* raw) {
+    struct SDREPFilePacket filepacket = {0};
     if (!raw) return filepacket;
 
     size_t i = 0;
@@ -114,7 +144,7 @@ SDREPFilePacket decodeFilePacket(uint8_t* raw) {
 
     PULL_BE(raw, filepacket.file_name_size, i);
     filepacket.filename = malloc(filepacket.file_name_size);
-    if (filepacket.filename == NULL) return (SDREPFilePacket){};
+    if (filepacket.filename == NULL) return (struct SDREPFilePacket){};
     for (int j = 0; j < filepacket.file_name_size; j++) {
         filepacket.filename[j] = raw[i];
         i++;
@@ -123,9 +153,9 @@ SDREPFilePacket decodeFilePacket(uint8_t* raw) {
     return filepacket;
 }
 
-uint8_t* encodeFileChunkPacket(SDREPFileDataChunk chunk) {
+uint8_t* encodeFileChunkPacket(struct SDREPFileDataChunk chunk) {
     if (!chunk.content) return NULL;
-    uint8_t* raw = malloc(sizeof(SDREPFileDataChunk));
+    uint8_t* raw = malloc(sizeof(struct SDREPFileDataChunk) + chunk.content_size);
     if (!raw) return NULL;
 
     size_t i = 0;
@@ -140,16 +170,16 @@ uint8_t* encodeFileChunkPacket(SDREPFileDataChunk chunk) {
     return raw;
 }
 
-SDREPFileDataChunk decodeFileChunkPacket(uint8_t* raw) {
-    if (!raw) return (SDREPFileDataChunk){};
-    SDREPFileDataChunk chunk = {0};
+struct SDREPFileDataChunk decodeFileChunkPacket(uint8_t* raw) {
+    if (!raw) return (struct SDREPFileDataChunk){};
+    struct SDREPFileDataChunk chunk = {0};
 
     size_t i = 0;
     PULL_BE(raw, chunk.transfer_id, i);
     PULL_BE(raw, chunk.offset, i);
     PULL_BE(raw, chunk.content_size, i);
     chunk.content = malloc(chunk.content_size);
-    if (!chunk.content) return (SDREPFileDataChunk){0};
+    if (!chunk.content) return (struct SDREPFileDataChunk){0};
     for (int j = 0; j < chunk.content_size; j++) {
         chunk.content[j] = raw[i];
         i++;
