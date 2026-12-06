@@ -28,3 +28,5 @@ typedef struct SDREPParsingResult {
 } SDREPParsingResult;
 
 SDREPParsingResult parse_packet(struct SDREPPacketHeader, uint8_t*);
+
+struct SDREPTerminalPacket sdrep_parsing_result_to_terminal_packet(SDREPParsingResult res);

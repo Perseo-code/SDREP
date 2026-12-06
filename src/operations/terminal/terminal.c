@@ -1,6 +1,6 @@
 #include "terminal.h"
-
-struct SDREPTerminalData create_terminal() {
+#include "tcp.h"
+struct SDREPTerminalData create_terminal(struct SDREPTerminalPacket term_pack) {
     int master_fd;
     pid_t pid = forkpty(&master_fd, NULL, NULL, NULL);
 
@@ -15,10 +15,8 @@ struct SDREPTerminalData create_terminal() {
         exit(1);
     }
 
-    char buffer[4096];
-
     while (1) {
-        ssize_t n = read(master_fd, buffer, sizeof(buffer));
+        ssize_t n = read(master_fd, term_pack.cmd, term_pack.cmd_size);
         if (n <= 0) break;
         
     }

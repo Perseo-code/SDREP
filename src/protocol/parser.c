@@ -36,3 +36,8 @@ SDREPParsingResult parse_packet(struct SDREPPacketHeader packet_header, uint8_t*
 
     return result;
 }
+
+struct SDREPTerminalPacket* sdrep_parsing_result_to_terminal_packet(SDREPParsingResult res) {
+    if (res.type != TERMINAL_TYPE) return NULL;
+    return res.structures.term_pack;
+}

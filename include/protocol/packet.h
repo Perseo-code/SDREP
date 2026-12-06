@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include <stdbool.h>
 typedef enum SDREPPacketType : uint8_t {
     HELLO,
     AUTH_REQUEST,
@@ -37,8 +38,7 @@ typedef enum SDREPPacketType : uint8_t {
     UNSUPPORTED
 } SDREPPacketType;
 
-#define HEADER_SIZE 14
-
+#define DEFAULT_MAGIC 0x5ECDA7AF // You can change this (must be the same on server-side)
 struct SDREPPacketHeader {
     uint32_t magic;
     uint16_t version;
@@ -46,7 +46,7 @@ struct SDREPPacketHeader {
     uint16_t flags;
     uint32_t payload_length;
 };
-
+#define HEADER_SIZE sizeof(struct SDREPPacketHeader)
 #define MAX_CONTROL_MESSAGE 64 // KiB
 #define MAX_DATA_CHUNK 64 // KiB
 #define MAX_PAYLOAD 1 // MiB
@@ -126,19 +126,19 @@ struct SDREPFullPacket {
 };
 
 // First of all, the header
-uint8_t* encodeMetadataHeader(struct SDREPPacketHeader);
-struct SDREPPacketHeader decodeMetadataHeader(uint8_t*);
-
+uint8_t* SDREPencodeMetadataHeader(struct SDREPPacketHeader);
+struct SDREPPacketHeader SDREPdecodeMetadataHeader(uint8_t*);
+bool sdrep_check_magic(uint32_t magic);
 // Generic data
-uint8_t* encodeGenericPacket(struct SDREPGenericDataPacket);
+uint8_t* SDREPencodeGenericPacket(struct SDREPGenericDataPacket);
 struct SDREPGenericDataPacket decodeGenericPacket(uint8_t*);
 
 // Then the terminal
-uint8_t* encodeTerminalPacket(struct SDREPTerminalPacket);
-struct SDREPTerminalPacket decodeTerminalPacket(uint8_t*);
+uint8_t* SDREPencodeTerminalPacket(struct SDREPTerminalPacket);
+struct SDREPTerminalPacket SDREPdecodeTerminalPacket(uint8_t*);
 
 // Then files
-uint8_t* encodeFilePacket(struct SDREPFilePacket);
-struct SDREPFilePacket decodeFilePacket(uint8_t*);
-uint8_t* encodeFileChunkPacket(struct SDREPFileDataChunk);
-struct SDREPFileDataChunk decodeFileChunkPacket(uint8_t*);
+uint8_t* SDREPencodeFilePacket(struct SDREPFilePacket);
+struct SDREPFilePacket SDREPdecodeFilePacket(uint8_t*);
+uint8_t* SDREPencodeFileChunkPacket(struct SDREPFileDataChunk);
+struct SDREPFileDataChunk SDREPdecodeFileChunkPacket(uint8_t*);
