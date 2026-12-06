@@ -90,6 +90,10 @@ struct SDREPReceivedData sdrep_server() {
     return rs;
 }
 
+void sdrep_server_disconnect(int server_fd, int client_fd) {
+    close(server_fd);
+    close(client_fd);
+}
 
 int sdrep_client_connect(char* ipaddr) {
     if (!ipaddr) return -1;
@@ -121,6 +125,10 @@ void sdrep_client_send(int sock, uint8_t* data, size_t data_size) {
     send(sock, data, data_size, 0);
 }
 
+void sderp_client_disconnect(int sock) {
+    close(sock);
+}
+
 struct SDREPReceivedData sdrep_client_receive(int sock) {
     uint8_t* buffer = malloc(sizeof(HEADER_SIZE));
     if (recv(sock, buffer, HEADER_SIZE, 0) == -1) {
@@ -131,12 +139,19 @@ struct SDREPReceivedData sdrep_client_receive(int sock) {
     
     struct SDREPPacketHeader header = decodeMetadataHeader(buffer);
     free(buffer);
+    if (header.payload_length > MAX_BYTES_PAYLOAD) return (struct SDREPReceivedData){};
     uint8_t* temp_buffer = malloc(header.payload_length + HEADER_SIZE);
     ssize_t received = receive(sock, temp_buffer, header.payload_length, 0);
     if (received == -1) {
         perror("Error when receiving data");
         close(sock);
         return (struct SDREPReceivedData){};
+    }
+    
+    if (received == 0) {
+        printf("Connection closed when trying to received data");
+        close(sock);
+        return (struct SDREPReceivedData){0};
     }
     buffer = malloc(header.payload_length);
     memcpy(buffer, temp_buffer + HEADER_SIZE, header.payload_length);

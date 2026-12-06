@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <stdbool.h>
 #include "sdrep.h"
 
 int main(int argc, char* argv[]) {
@@ -8,8 +9,8 @@ int main(int argc, char* argv[]) {
 
     char* domain = NULL;
     char* user = NULL;
-
-    while ((opt = getopt(argc, argv, "d:u:vh"))) {
+    bool server_mode = false;
+    while ((opt = getopt(argc, argv, "d:u:vhs"))) {
         switch (opt) {
             case 'd':
                 domain = optarg;
@@ -26,18 +27,27 @@ int main(int argc, char* argv[]) {
                 printf("[-v] - Show the installed version\n");
                 printf("[-h] - Show this message\n");
                 return 0;
+            case 's':
+                printf("Server mode active");
+                server_mode = true;
+                break;
             case '?':
                 printf("Option does not exist\n");
                 return 0;
         }
     }
 
-    if (!domain || !user) {
+    if ((!domain || !user) && !server_mode) {
         perror("Error: No user or domain specified");
         printf("Use: sdrep -u <username> -d <domain/ip> \n");
         printf("Example: sdrep -u im_very_cool -d 192.168.1.10 \n");
         return 1;
     }
 
+    if (server_mode) {
+
+    } else {
+        
+    }
     return 0;
 }
