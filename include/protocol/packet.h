@@ -38,6 +38,7 @@ typedef enum SDREPPacketType : uint8_t {
     UNSUPPORTED
 } SDREPPacketType;
 
+#define DEFAULT_VERSION 0x0001
 #define DEFAULT_MAGIC 0x5ECDA7AF // You can change this (must be the same on server-side)
 struct SDREPPacketHeader {
     uint32_t magic;
@@ -131,7 +132,7 @@ struct SDREPPacketHeader SDREPdecodeMetadataHeader(uint8_t*);
 bool sdrep_check_magic(uint32_t magic);
 // Generic data
 uint8_t* SDREPencodeGenericPacket(struct SDREPGenericDataPacket);
-struct SDREPGenericDataPacket decodeGenericPacket(uint8_t*);
+struct SDREPGenericDataPacket SDREPdecodeGenericPacket(uint8_t*);
 
 // Then the terminal
 uint8_t* SDREPencodeTerminalPacket(struct SDREPTerminalPacket);

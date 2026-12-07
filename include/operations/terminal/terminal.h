@@ -8,10 +8,6 @@
 #include <sys/wait.h>
 #include "packet.h"
 
-struct SDREPTerminalData {
-    int master_fd;
-    pid_t process_id;
-};
 
-struct SDREPTerminalData create_terminal(struct SDREPTerminalPacket);
+pid_t create_terminal(int fd);
 void close_terminal(void);
